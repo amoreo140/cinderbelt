@@ -130,23 +130,24 @@ const cargoCount = (grid: ShipGrid): number => grid.parts.filter((p) => p.partId
 
 /** What is still missing on the draft for the current install step (first = do it next). */
 export function installNeeds(stepId: TrainingStepDef['id'], grid: ShipGrid): InstallNeed[] {
-  const props = computeProperties(grid);
+  const props = grid.parts.length > 0 ? computeProperties(grid) : null;
+  const thrust = props?.thrust ?? { forward: 0, backward: 0, left: 0, right: 0 };
   switch (stepId) {
     case 'installSide': {
       const out: InstallNeed[] = [];
-      if (props.thrust.left <= 0) out.push({ partId: 'engine', rots: [1], kind: 'side', works: (p) => p.thrust.left > 0 });
-      if (props.thrust.right <= 0) out.push({ partId: 'engine', rots: [3], kind: 'side', works: (p) => p.thrust.right > 0 });
+      if (thrust.left <= 0) out.push({ partId: 'engine', rots: [1], kind: 'side', works: (p) => p.thrust.left > 0 });
+      if (thrust.right <= 0) out.push({ partId: 'engine', rots: [3], kind: 'side', works: (p) => p.thrust.right > 0 });
       return out;
     }
     case 'installReverse':
-      return reverseEngines(grid) >= 2 ? [] : [{ partId: 'engine', rots: [2], kind: 'reverse', works: (p) => p.thrust.backward > props.thrust.backward }];
+      return reverseEngines(grid) >= 2 ? [] : [{ partId: 'engine', rots: [2], kind: 'reverse', works: (p) => p.thrust.backward > thrust.backward }];
     case 'craftCargo':
       return cargoCount(grid) >= 2 ? [] : [{ partId: 'cargo', rots: null, kind: null, works: () => true }];
     case 'finishShip': {
       const c = finishChecks(grid);
       const out: InstallNeed[] = [];
       for (const id of ['reactor', 'radar', 'gyro'] as const) if (!c[id]) out.push({ partId: id, rots: null, kind: null, works: () => true });
-      if (!c.engines) out.push({ partId: 'engine', rots: [0], kind: 'forward', works: (p) => p.thrust.forward > props.thrust.forward });
+      if (!c.engines) out.push({ partId: 'engine', rots: [0], kind: 'forward', works: (p) => p.thrust.forward > thrust.forward });
       return out;
     }
     default:

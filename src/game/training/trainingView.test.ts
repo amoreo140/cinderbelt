@@ -239,4 +239,23 @@ describe('training guide – the shipyard, step by step', () => {
     undock(sim);
     expect(trainingGuide(sim.state, ctx({ tab: null }))!.hint).toMatch(/čakajú v sklade stanice/);
   });
+
+  it('handles an empty shipyard draft without throwing during install steps', () => {
+    const sim = trainingSim(1337);
+    const empty: ShipGrid = { nextId: 1, parts: [] };
+    for (const [id, selected] of [
+      ['installSide', 'engine:1'],
+      ['installReverse', 'engine:1'],
+      ['craftCargo', 'cargo:1'],
+      ['finishShip', 'reactor:1'],
+    ] as const) {
+      at(sim, id);
+      expect(installNeeds(id, empty).length).toBeGreaterThan(0);
+      const pick = trainingGuide(sim.state, ctx({ tab: 'shipyard', yard: yard(empty, null, 0, true) }))!;
+      expect(pick.phases.filter((p) => p.state === 'current')).toHaveLength(1);
+      const place = trainingGuide(sim.state, ctx({ tab: 'shipyard', yard: yard(empty, selected, 0, true) }))!;
+      expect(place.cells).toEqual([]);
+      expect(place.phases.filter((p) => p.state === 'current')).toHaveLength(1);
+    }
+  });
 });
